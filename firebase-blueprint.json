@@ -1,0 +1,139 @@
+{
+  "entities": {
+    "AboutConfig": {
+      "title": "About Configuration",
+      "description": "Settings for the about section.",
+      "type": "object",
+      "properties": {
+        "badge": { "type": "string", "description": "Badge text (e.g., ABOUT ME)" },
+        "title": { "type": "string", "description": "Section title (e.g., Crafting digital experiences...)" },
+        "bio": { "type": "string", "description": "Short bio (Markdown supported)" },
+        "image": { "type": "string", "description": "URL for the about image" },
+        "yearsExperience": { "type": "string", "description": "Years of experience text (e.g., 5+)" },
+        "projectsCompleted": { "type": "string", "description": "Projects completed text (e.g., 50+)" }
+      },
+      "required": ["title", "bio"]
+    },
+    "ContactConfig": {
+      "title": "Contact Configuration",
+      "description": "Settings for the contact section and form.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Section title" },
+        "description": { "type": "string", "description": "Section description" },
+        "email": { "type": "string", "format": "email", "description": "Display email" },
+        "phone": { "type": "string", "description": "Display phone number" },
+        "address": { "type": "string", "description": "Display address" },
+        "formTitle": { "type": "string", "description": "Form title" },
+        "formDescription": { "type": "string", "description": "Form description" },
+        "successMessage": { "type": "string", "description": "Form success message" }
+      },
+      "required": ["title", "description", "email"]
+    },
+    "PortfolioConfig": {
+      "title": "Portfolio Configuration",
+      "description": "Global settings for the portfolio website.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "description": "The name of the website (e.g., My Portfolio)" },
+        "logoText": { "type": "string", "description": "The text for the logo (e.g., Professional.)" },
+        "copyrightText": { "type": "string", "description": "The copyright text for the footer" },
+        "name": { "type": "string", "description": "User's full name" },
+        "title": { "type": "string", "description": "Professional title (e.g., Full Stack Developer)" },
+        "bio": { "type": "string", "description": "Short bio for the about section" },
+        "email": { "type": "string", "format": "email", "description": "Contact email" },
+        "github": { "type": "string", "description": "GitHub profile URL" },
+        "linkedin": { "type": "string", "description": "LinkedIn profile URL" },
+        "twitter": { "type": "string", "description": "Twitter profile URL" },
+        "heroImage": { "type": "string", "description": "URL for the hero section image" },
+        "aboutImage": { "type": "string", "description": "URL for the about section image" },
+        "socialLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "platform": { "type": "string", "description": "Platform name (e.g., GitHub, LinkedIn)" },
+              "url": { "type": "string", "description": "Profile URL" },
+              "icon": { "type": "string", "description": "Lucide icon name" }
+            },
+            "required": ["platform", "url"]
+          },
+          "description": "List of social media links"
+        }
+      },
+      "required": ["name", "title", "bio", "email"]
+    },
+    "Skill": {
+      "title": "Skill",
+      "description": "A professional skill.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the skill" },
+        "category": { "type": "string", "description": "Category (e.g., Frontend, Backend, Tools)" },
+        "description": { "type": "string", "description": "Short description of the skill" },
+        "icon": { "type": "string", "description": "Lucide icon name" },
+        "percentage": { "type": "integer", "description": "Skill proficiency percentage (0-100)" }
+      },
+      "required": ["name", "category"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A portfolio project.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Project title" },
+        "description": { "type": "string", "description": "Project description (Markdown supported)" },
+        "image": { "type": "string", "description": "Project thumbnail URL" },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Technologies used" },
+        "liveUrl": { "type": "string", "description": "Live demo URL" },
+        "repoUrl": { "type": "string", "description": "Source code repository URL" },
+        "order": { "type": "integer", "description": "Display order" }
+      },
+      "required": ["title", "description", "image"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "A service offered.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Service title" },
+        "description": { "type": "string", "description": "Service description" },
+        "icon": { "type": "string", "description": "Lucide icon name" }
+      },
+      "required": ["title", "description"]
+    },
+    "Message": {
+      "title": "Contact Message",
+      "description": "A message sent via the contact form.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Sender's name" },
+        "email": { "type": "string", "format": "email", "description": "Sender's email" },
+        "subject": { "type": "string", "description": "Message subject" },
+        "message": { "type": "string", "description": "Message content" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Time of submission" }
+      },
+      "required": ["name", "email", "message", "createdAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "An admin user.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "description": "User email" },
+        "role": { "type": "string", "enum": ["admin"], "description": "User role" }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/config/portfolio": { "schema": "PortfolioConfig", "description": "Global portfolio configuration" },
+    "/config/contact": { "schema": "ContactConfig", "description": "Contact section configuration" },
+    "/config/about": { "schema": "AboutConfig", "description": "About section configuration" },
+    "/skills/{skillId}": { "schema": "Skill", "description": "Portfolio skills" },
+    "/projects/{projectId}": { "schema": "Project", "description": "Portfolio projects" },
+    "/services/{serviceId}": { "schema": "Service", "description": "Offered services" },
+    "/messages/{messageId}": { "schema": "Message", "description": "Contact form submissions" },
+    "/users/{userId}": { "schema": "User", "description": "Admin users" }
+  }
+}

@@ -1,0 +1,223 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: config
+    // Document ID: portfolio, contact, about
+    // Fields (portfolio):
+    //   - siteName: string (optional)
+    //   - logoText: string (optional)
+    //   - copyrightText: string (optional)
+    //   - name: string (required)
+    //   - title: string (required)
+    //   - bio: string (required)
+    //   - email: string (required)
+    //   - github: string (optional)
+    //   - linkedin: string (optional)
+    //   - twitter: string (optional)
+    //   - heroImage: string (optional)
+    //   - aboutImage: string (optional)
+    //   - socialLinks: list (optional)
+    //
+    // Fields (contact):
+    //   - title: string (required)
+    //   - description: string (required)
+    //   - email: string (required)
+    //   - phone: string (optional)
+    //   - address: string (optional)
+    //   - formTitle: string (optional)
+    //   - formDescription: string (optional)
+    //   - successMessage: string (optional)
+    //
+    // Fields (about):
+    //   - badge: string (optional)
+    //   - title: string (required)
+    //   - bio: string (required)
+    //   - image: string (optional)
+    //   - yearsExperience: string (optional)
+    //   - projectsCompleted: string (optional)
+    //
+    // Collection: skills
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - category: string (required)
+    //   - description: string (optional)
+    //   - icon: string (optional)
+    //   - percentage: number (optional, 0-100)
+    //
+    // Collection: projects
+    // Document ID: auto-generated
+    // Fields:
+    //   - title: string (required)
+    //   - description: string (required)
+    //   - image: string (required)
+    //   - tags: list (optional)
+    //   - liveUrl: string (optional)
+    //   - repoUrl: string (optional)
+    //   - order: number (optional)
+    //
+    // Collection: services
+    // Document ID: auto-generated
+    // Fields:
+    //   - title: string (required)
+    //   - description: string (required)
+    //   - icon: string (optional)
+    //
+    // Collection: messages
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - email: string (required)
+    //   - subject: string (optional)
+    //   - message: string (required)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: users
+    // Document ID: userId
+    // Fields:
+    //   - email: string (required)
+    //   - role: string (required, enum: ['admin'])
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "rahimsarkarbahu@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Domain Validators
+    function isValidPortfolioConfig(data) {
+      return hasRequiredFields(['name', 'title', 'bio', 'email']) &&
+        (!('siteName' in data) || (data.siteName is string && data.siteName.size() < 50)) &&
+        (!('logoText' in data) || (data.logoText is string && data.logoText.size() < 50)) &&
+        (!('copyrightText' in data) || (data.copyrightText is string && data.copyrightText.size() < 200)) &&
+        (!('socialLinks' in data) || data.socialLinks is list) &&
+        data.name is string && data.name.size() < 100 &&
+        data.title is string && data.title.size() < 100 &&
+        data.bio is string && data.bio.size() < 2000 &&
+        isValidEmail(data.email);
+    }
+
+    function isValidContactConfig(data) {
+      return hasRequiredFields(['title', 'description', 'email']) &&
+        data.title is string && data.title.size() < 100 &&
+        data.description is string && data.description.size() < 1000 &&
+        isValidEmail(data.email) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() < 50)) &&
+        (!('address' in data) || (data.address is string && data.address.size() < 200)) &&
+        (!('formTitle' in data) || (data.formTitle is string && data.formTitle.size() < 100)) &&
+        (!('formDescription' in data) || (data.formDescription is string && data.formDescription.size() < 500)) &&
+        (!('successMessage' in data) || (data.successMessage is string && data.successMessage.size() < 500));
+    }
+
+    function isValidAboutConfig(data) {
+      return hasRequiredFields(['title', 'bio']) &&
+        data.title is string && data.title.size() < 200 &&
+        data.bio is string && data.bio.size() < 5000 &&
+        (!('badge' in data) || (data.badge is string && data.badge.size() < 50)) &&
+        (!('image' in data) || (data.image is string && data.image.size() < 500)) &&
+        (!('yearsExperience' in data) || (data.yearsExperience is string && data.yearsExperience.size() < 50)) &&
+        (!('projectsCompleted' in data) || (data.projectsCompleted is string && data.projectsCompleted.size() < 50));
+    }
+
+    function isValidSkill(data) {
+      return hasRequiredFields(['name', 'category']) &&
+        data.name is string && data.name.size() < 50 &&
+        data.category is string && data.category.size() < 50 &&
+        (!('description' in data) || (data.description is string && data.description.size() < 200)) &&
+        (!('percentage' in data) || (data.percentage is number && data.percentage >= 0 && data.percentage <= 100));
+    }
+
+    function isValidProject(data) {
+      return hasRequiredFields(['title', 'description', 'image']) &&
+        data.title is string && data.title.size() < 100 &&
+        data.description is string && data.description.size() < 5000 &&
+        isValidUrl(data.image);
+    }
+
+    function isValidService(data) {
+      return hasRequiredFields(['title', 'description']) &&
+        data.title is string && data.title.size() < 100 &&
+        data.description is string && data.description.size() < 1000;
+    }
+
+    function isValidMessage(data) {
+      return hasRequiredFields(['name', 'email', 'message', 'createdAt']) &&
+        data.name is string && data.name.size() < 100 &&
+        isValidEmail(data.email) &&
+        data.message is string && data.message.size() < 5000 &&
+        data.createdAt is timestamp;
+    }
+
+    // Rules
+    match /config/portfolio {
+      allow read: if true;
+      allow write: if isAdmin() && isValidPortfolioConfig(request.resource.data);
+    }
+
+    match /config/contact {
+      allow read: if true;
+      allow write: if isAdmin() && isValidContactConfig(request.resource.data);
+    }
+
+    match /config/about {
+      allow read: if true;
+      allow write: if isAdmin() && isValidAboutConfig(request.resource.data);
+    }
+
+    match /skills/{skillId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidSkill(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidProject(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidService(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow create: if isValidMessage(request.resource.data);
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+  }
+}
